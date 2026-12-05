@@ -20,7 +20,7 @@ report_palette <- function(categories) {
     `7-12 months` = "#D5DADF", `1-2 years` = "#E8AD74", `More than 2 years` = "#B34E35", `No impact` = "#E0E0E0",
     `Minimal impact` = "#C9E0EA", `Moderate impact` = "#8DBBD0", `Significant impact` = "#4C91B5",
     `Very significant impact` = "#154F73", Both = "#154F73", `Laparoscopic/minimally invasive surgery` = "#2A8A79",
-    `Open surgery` = "#C76A24", Yes = "#154F73", No = "#D5DADF", `Ranked #1` = "#154F73")
+    `Open surgery` = "#C76A24", Yes = "#154F73", No = "#D5DADF", `Not sure` = "#E8AD74", `Ranked #1` = "#154F73")
   additional <- setdiff(categories, names(colours))
   if (length(additional))
     colours <- c(colours, stats::setNames(grDevices::hcl.colors(length(additional), "Dark 3"), additional))
@@ -44,8 +44,9 @@ save_final_figure <- function(plot, stem, paths, width, height) {
     device = svglite::svglite, bg = "white", limitsize = FALSE)
 }
 
-response_plot <- function(data, title = NULL, show_caption = TRUE) {
-  data <- data[data$category != "Not sure", , drop = FALSE]
+response_plot <- function(data, title = NULL, show_caption = TRUE, include_unknown = FALSE) {
+  if (!include_unknown)
+    data <- data[data$category != "Not sure", , drop = FALSE]
   data$group <- factor(data$group, levels = REPORT_INCOME)
   data$category <- factor(data$category, levels = unique(data$category))
   data$panel[is.na(data$panel)] <- ""
@@ -210,11 +211,24 @@ render_final_figures <- function(root = getwd()) {
   plots$Supplementary_Figure_7_GI_IBD_Clinical_Comfort <- response_plot(gi_data, "Supplementary Figure 7. Clinical comfort among GI/IBD physicians")
   save_final_figure(plots$Supplementary_Figure_7_GI_IBD_Clinical_Comfort, "Supplementary_Figure_7_GI_IBD_Clinical_Comfort",
     paths, 15, 6.5)
-  policy <- categorical_summary(descriptive, paste0("q37_", 1:12), "income_fy2025", labels, transform = function(x) ifelse(is.na(x),
-    NA_character_, ifelse(tolower(x) == "yes", "Yes", ifelse(tolower(x) == "no", "No", NA_character_))),
-    levels = c("No", "Yes"))
+  policy_summary <- build_policy_response_summary(paths)
+  policy_summary <- policy_summary[policy_summary$income != "Overall", , drop = FALSE]
+  categories <- c(Yes = "yes_n", No = "no_n", `Not sure` = "not_sure_n")
+  policy <- dplyr::bind_rows(lapply(names(categories), function(category_name) {
+    policy_summary |>
+      dplyr::transmute(classification = "income_fy2025", group = income, variable, item,
+        category = category_name, n = .data[[categories[[category_name]]]],
+        denominator = answered_n, group_n = cohort_n, missing_n = blank_n,
+        invalid_n = 0L, pct = n / denominator, panel = "", known_denominator = known_n)
+  }))
   readr::write_csv(policy, file.path(paths$figures, "Supplementary_Figure_8_Policy_Availability_data.csv"))
-  plots$Supplementary_Figure_8_Policy_Availability <- response_plot(policy, "Supplementary Figure 8. Policy and programme availability")
+  data$Supplementary_Figure_8_Policy_Availability <- policy
+  plots$Supplementary_Figure_8_Policy_Availability <- response_plot(policy,
+    "Supplementary Figure 8. Policy and programme availability", show_caption = FALSE, include_unknown = TRUE) +
+    ggplot2::labs(x = "Percentage of all answered responses (Yes + No + Not sure)",
+      caption = paste("Only blank responses are excluded; header cohort N is not the bar denominator. Not sure remains unscored.\n",
+        "Table S12 gives Yes/No/Not sure counts, answered and known denominators, blanks and conditional Yes/No percentages.")) +
+    ggplot2::theme(panel.spacing.x = grid::unit(0.7, "cm"))
   save_final_figure(plots$Supplementary_Figure_8_Policy_Availability, "Supplementary_Figure_8_Policy_Availability",
     paths, 15, 9)
   denom <- dplyr::bind_rows(lapply(names(data), function(nm) {

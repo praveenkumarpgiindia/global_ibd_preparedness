@@ -19,7 +19,8 @@ output:
 knitr::opts_chunk$set(echo=FALSE,warning=FALSE,message=FALSE,results='asis')
 .libPaths(c(file.path(getwd(),'.Rlibrary'),.libPaths()))
 required_outputs <- file.path('outputs','tables',c('score_scenarios.csv','score_summary_by_income.csv',
-  'score_CR2_contrasts.csv','contributing_item_domain_counts.csv','internal_consistency.csv','Table1_demographics_wide.csv'))
+  'score_CR2_contrasts.csv','contributing_item_domain_counts.csv','internal_consistency.csv','Table1_demographics_wide.csv',
+  'policy_response_denominators.csv'))
 rebuild <- isTRUE(params$recompute) || !all(file.exists(required_outputs))
 if(rebuild) source('run_analysis.R')
 if(!exists('report_paths')) source('R/07_tables.R')
@@ -38,6 +39,8 @@ if(rebuild || !file.exists(file.path(paths$figures,'Supplementary_Figure_8_Polic
 }
 cohort <- read_report_csv(file.path(paths$data,'cohort.csv'))
 scores <- read_report_csv(file.path(paths$data,'scores.csv'))
+policy_response <- read_report_csv(file.path(paths$tables,'policy_response_denominators.csv'))
+hic_policy <- policy_response[policy_response$variable=='q37_1' & policy_response$income=='High income',]
 show_table <- function(stem,title=NULL,note=NULL) {
   file <- file.path(paths$tables,paste0(stem,'.csv'))
   if(!file.exists(file)) stop('Required report source missing: ',file)
@@ -64,7 +67,7 @@ Three supplementary score specifications examine the influence of weighting and 
 
 Income contrasts use country-clustered CR2 standard errors and contrast-specific Satterthwaite degrees of freedom. Pointwise 95% confidence intervals, contributing respondent and country counts, and multiplicity-adjusted p values are reported where applicable. Very few contributing countries can yield low effective degrees of freedom and wide or non-estimable intervals. These exploratory cross-sectional associations do not establish causal effects.
 
-Policy-item responses (Q37) are presented descriptively, with their known-response denominators; separate policy-item hypothesis tests are not performed.
+Policy-item responses (Q37) are presented descriptively. Yes, No and Not sure percentages use all respondents who answered the item; blank responses are reported separately. Conditional Yes/No percentages use only known responses (Yes + No), with their denominator stated explicitly. Not sure remains missing in the preparedness composite; separate policy-item hypothesis tests are not performed.
 
 ```{r scenarios}
 show_table('score_scenarios','Preparedness-score specifications')
@@ -103,7 +106,7 @@ knitr::include_graphics(file.path(paths$figures,paste0(c('Figure_2_Multidiscipli
   'Figure_3_Delays_and_Diagnostic_Confusion','Figure_4_Therapy_Access','Figure_5_Surgical_Capacity'),'.png')))
 ```
 
-The complete item-level estimates, country support and response distributions are available through the [table and figure index](index.html). Each item uses its valid response denominator; cohort counts displayed in figure headers are not assumed to be item denominators. Missing and unknown responses designated unscored are excluded from valid denominators.
+The complete item-level estimates, country support and response distributions are available through the [table and figure index](index.html). Each item uses its stated response denominator; cohort counts displayed in figure headers are not assumed to be item denominators. Known-response estimates exclude unknown and blank responses. Q37 additionally shows Yes, No and Not sure among all answered responses, with blanks reported separately.
 
 # Supplementary score and profession analyses
 
@@ -134,6 +137,13 @@ show_table('internal_consistency','Internal consistency',table_note('internal_co
 ```
 
 # Additional supplementary figures
+
+The policy display includes uncertainty as a response category. For example, the high-income national-policy item has `r hic_policy$yes_n` Yes, `r hic_policy$no_n` No and `r hic_policy$not_sure_n` Not sure responses among `r hic_policy$answered_n` respondents who answered: `r sprintf('%.1f%%',hic_policy$yes_pct_all_answered)` Yes and `r sprintf('%.1f%%',hic_policy$not_sure_pct_all_answered)` Not sure. The conditional Yes proportion is `r sprintf('%.1f%%',hic_policy$yes_pct_known)` among the `r hic_policy$known_n` known responses. These percentages answer different descriptive questions.
+
+```{r policy-responses}
+policy <- read_report_csv(file.path(paths$tables,'policy_response_denominators.csv'))
+cat(gt::as_raw_html(policy_response_gt(policy)),sep='\n')
+```
 
 ```{r supplement-figures, results='markup', out.width='100%'}
 knitr::include_graphics(file.path(paths$figures,paste0(c('Supplementary_Figure_1_Comfort_Difficult_IBD','Supplementary_Figure_2_Education_Training',

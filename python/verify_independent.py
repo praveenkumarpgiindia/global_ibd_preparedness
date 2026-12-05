@@ -281,8 +281,57 @@ def bh_python(p):
 for (co,fam),rr in br.groupby(['cohort','family'],sort=False):check('FDR',co+' / '+fam,bh_python(rr.p),rr.p_fdr_within_family)
 for (co,sc),rr in sr.groupby(['cohort','scenario'],sort=False):check('FDR',co+' / '+sc,bh_python(rr.p),rr.p_fdr_within_specification)
 
+# Policy reporting uses the raw responses, before known_cohort removes unknowns.
+# Reconstruct both denominators independently; do not derive Python counts from
+# the R summary table. These checks require run_all.R (tables and figures).
+policy=pd.read_csv(BASE/'outputs/tables/policy_response_denominators.csv')
+policy_variables=[f'q37_{j}' for j in range(1,13)]
+policy_groups=LEVELS+['Overall']
+expected_policy_keys={(v,g) for v in policy_variables for g in policy_groups}
+policy_keys=list(zip(policy.variable,policy.income))
+check('policy_reporting','complete 60-row item/income grid',
+      [len(policy),len(set(policy_keys)),int(set(policy_keys)==expected_policy_keys)],
+      [60,60,1],1e-12)
+policy=policy.set_index(['variable','income'])
+policy_expected={}
+for v in policy_variables:
+    for g in policy_groups:
+        raw_values=d[v] if g=='Overall' else d.loc[d.income_fy2025.eq(g),v]
+        responses=raw_values.fillna('').str.strip().str.upper()
+        yes=int(responses.eq('YES').sum());no=int(responses.eq('NO').sum())
+        unsure=int(responses.eq('NOT SURE').sum());blank=int(responses.eq('').sum())
+        known=yes+no;answered=known+unsure;total=len(responses)
+        expected=dict(cohort_n=total,answered_n=answered,blank_n=blank,known_n=known,
+                      yes_n=yes,no_n=no,not_sure_n=unsure)
+        policy_expected[(v,g)]=expected
+        r=policy.loc[(v,g)]
+        check('policy_reporting_counts',v+' / '+g,
+              [expected[k] for k in expected]+[yes+no+unsure+blank],
+              [r[k] for k in expected]+[total],1e-12)
+        percentages=[100*yes/answered,100*no/answered,100*unsure/answered,
+                     100*yes/known,100*no/known]
+        check('policy_reporting_percentages',v+' / '+g,percentages,
+              [r[k] for k in ['yes_pct_all_answered','no_pct_all_answered',
+                             'not_sure_pct_all_answered','yes_pct_known','no_pct_known']],1e-9)
+
+policy_figure=pd.read_csv(BASE/'outputs/figures/Supplementary_Figure_8_Policy_Availability_data.csv')
+category_counts={'Yes':'yes_n','No':'no_n','Not sure':'not_sure_n'}
+expected_figure_keys={(v,g,c) for v in policy_variables for g in LEVELS for c in category_counts}
+figure_keys=list(zip(policy_figure.variable,policy_figure.group,policy_figure.category))
+check('policy_figure','complete 144-row item/income/category grid',
+      [len(policy_figure),len(set(figure_keys)),int(set(figure_keys)==expected_figure_keys)],
+      [144,144,1],1e-12)
+for _,r in policy_figure.iterrows():
+    expected=policy_expected[(r.variable,r.group)]
+    count=expected[category_counts[r.category]]
+    label=r.variable+' / '+r.group+' / '+r.category
+    check('policy_figure_counts',label,
+          [count,expected['answered_n'],expected['known_n'],expected['blank_n'],0],
+          [r.n,r.denominator,r.known_denominator,r.missing_n,r.invalid_n],1e-12)
+    check('policy_figure_proportions',label,[count/expected['answered_n']],[r.pct],1e-12)
+
 result=pd.DataFrame(audit);result.to_csv(OUT/'python_independent_validation.csv',index=False)
-record={'checks':len(result),'passed':int(result.passed.sum()),'failed':int((~result.passed).sum()),'maximum_absolute_difference':float(result.max_absolute_difference.max()),'binary_endpoint_definitions_checked':len(defs),'inferential_binary_endpoints':int(br.variable.nunique()),'pairwise_binary_contrasts':len(br),'pairwise_score_contrasts':len(sr),'python':platform.python_version(),'numpy':np.__version__,'pandas':pd.__version__,'scope':'Independent raw cohort and FY2025 reconstruction; all 5 scores, coverage, summaries, 240 binary endpoint definitions (including 12 descriptive policy endpoints), full/GI CR2 pairwise estimates/SE/df/CI/p for 228 inferential endpoints, all categorical counts, FDR and all reported alpha calculations. Multivariate HTZ and demographic Pearson/Welch tests use their R implementations and are not independently recalculated in Python.'}
+record={'checks':len(result),'passed':int(result.passed.sum()),'failed':int((~result.passed).sum()),'maximum_absolute_difference':float(result.max_absolute_difference.max()),'binary_endpoint_definitions_checked':len(defs),'inferential_binary_endpoints':int(br.variable.nunique()),'pairwise_binary_contrasts':len(br),'pairwise_score_contrasts':len(sr),'policy_reporting_rows_checked':len(policy),'policy_figure_rows_checked':len(policy_figure),'python':platform.python_version(),'numpy':np.__version__,'pandas':pd.__version__,'scope':'Independent raw cohort and FY2025 reconstruction; all 5 scores, coverage, summaries, 240 binary endpoint definitions (including 12 descriptive policy endpoints), full/GI CR2 pairwise estimates/SE/df/CI/p for 228 inferential endpoints, all categorical counts, FDR and all reported alpha calculations; 60 policy reporting rows with all-answered and known-response denominators, plus 144 three-category policy figure rows. Multivariate HTZ and demographic Pearson/Welch tests use their R implementations and are not independently recalculated in Python.'}
 (OUT/'python_validation_summary.json').write_text(json.dumps(record,indent=2))
 print(json.dumps(record,indent=2))
 if not result.passed.all():
