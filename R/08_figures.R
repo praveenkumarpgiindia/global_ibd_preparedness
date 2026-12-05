@@ -1,13 +1,14 @@
 # Figures for the final manuscript and supplement. All values are derived in R.
+# Figure names and explanatory captions belong in the manuscript, not the artwork.
 
 REPORT_INCOME <- c("Low income", "Lower middle income", "Upper middle income", "High income")
 REPORT_INCOME_COLOURS <- c(`Low income` = "#C76A24", `Lower middle income` = "#E8AD74", `Upper middle income` = "#72A9C7",
   `High income` = "#154F73")
 
 report_theme <- function(size = 10) {
-  ggplot2::theme_minimal(base_size = size, base_family = "sans") + ggplot2::theme(plot.title = ggplot2::element_text(face = "bold",
-    size = size + 3), plot.subtitle = ggplot2::element_text(size = size), plot.caption = ggplot2::element_text(size = size -
-    2, hjust = 0, colour = "#555555"), panel.grid.major.y = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank(),
+  ggplot2::theme_minimal(base_size = size, base_family = "sans") + ggplot2::theme(plot.title = ggplot2::element_blank(),
+    plot.subtitle = ggplot2::element_blank(), plot.caption = ggplot2::element_blank(),
+    panel.grid.major.y = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank(),
     strip.text = ggplot2::element_text(face = "bold"), strip.background = ggplot2::element_rect(fill = "#EDF2F5",
       colour = NA), legend.position = "bottom", legend.title = ggplot2::element_blank(), plot.margin = ggplot2::margin(10,
       12, 10, 10))
@@ -44,7 +45,7 @@ save_final_figure <- function(plot, stem, paths, width, height) {
     device = svglite::svglite, bg = "white", limitsize = FALSE)
 }
 
-response_plot <- function(data, title = NULL, show_caption = TRUE, include_unknown = FALSE) {
+response_plot <- function(data, include_unknown = FALSE) {
   if (!include_unknown)
     data <- data[data$category != "Not sure", , drop = FALSE]
   data$group <- factor(data$group, levels = REPORT_INCOME)
@@ -58,13 +59,13 @@ response_plot <- function(data, title = NULL, show_caption = TRUE, include_unkno
     n_group$group)
   plot <- ggplot2::ggplot(data, ggplot2::aes(x = pct, y = item, fill = category)) + ggplot2::geom_col(width = 0.8,
     colour = "white", linewidth = 0.15, position = ggplot2::position_stack(reverse = TRUE)) + ggplot2::scale_x_continuous(limits = c(0,
-    1), breaks = c(0, 0.25, 0.5, 0.75, 1), labels = scales::label_percent(accuracy = 1), expand = ggplot2::expansion(mult = c(0,
+    1), breaks = c(0.25, 0.5, 0.75, 1), labels = scales::label_percent(accuracy = 1), expand = ggplot2::expansion(mult = c(0,
     0.01))) + ggplot2::scale_y_discrete(labels = function(x) stringr::str_wrap(x, 38)) + ggplot2::scale_fill_manual(values = report_palette(levels(data$category)),
     drop = FALSE) + ggplot2::facet_grid(rows = ggplot2::vars(panel), cols = ggplot2::vars(group),
-    scales = "free_y", space = "free_y", labeller = ggplot2::labeller(group = label)) + ggplot2::labs(title = title,
-    x = "Percentage of valid responses", y = NULL, caption = if (show_caption)
-      paste("World Bank FY2025. Bars use item-specific valid denominators;", "cohort N is not the denominator for every item. Missing/uncertain responses are excluded.",
-        "See accompanying denominator tables.")) + report_theme(9) + ggplot2::theme(axis.text.y = ggplot2::element_text(size = 8),
+    scales = "free_y", space = "free_y", labeller = ggplot2::labeller(group = label,
+      panel = function(x) ifelse(x == "Surgical approach available", "Surgical\napproach\navailable", x))) +
+    ggplot2::labs(x = "Percentage of valid responses", y = NULL) + report_theme(9) +
+    ggplot2::theme(axis.text.y = ggplot2::element_text(size = 8),
     legend.text = ggplot2::element_text(size = 8), legend.key.width = grid::unit(1, "cm"))
   plot
 }
@@ -101,12 +102,9 @@ map_plot <- function(cohort, paths) {
     breaks = REPORT_INCOME, na.value = "#E8E8E8", drop = FALSE) + ggplot2::scale_size_continuous(name = "Respondents",
     range = c(1.5, 8), transform = "sqrt", breaks = c(1, 50, 250, 500)) + ggplot2::guides(size = ggplot2::guide_legend(order = 1),
     fill = ggplot2::guide_legend(order = 2)) + ggplot2::coord_sf(xlim = c(-180,
-    180), ylim = c(-60, 90), expand = FALSE) + ggplot2::labs(title = "Figure 1. Geographic representation",
-    fill = NULL, subtitle = paste0(format(nrow(cohort), big.mark = ","), " respondents across ",
-      nrow(country), " countries/economies"), caption = "Markers show approximate country/economy locations and increase in size with respondent count; they are not individual respondent locations. Grey polygons: no included respondents.") +
-    ggplot2::theme_void(base_family = "sans", base_size = 11) + ggplot2::theme(plot.title = ggplot2::element_text(face = "bold",
-    size = 17), plot.subtitle = ggplot2::element_text(size = 11), legend.position = "bottom", plot.caption = ggplot2::element_text(hjust = 0,
-    size = 9), plot.margin = ggplot2::margin(12, 12, 12, 12))
+    180), ylim = c(-60, 90), expand = FALSE) + ggplot2::labs(fill = NULL) +
+    ggplot2::theme_void(base_family = "sans", base_size = 11) +
+    ggplot2::theme(legend.position = "bottom", plot.margin = ggplot2::margin(12, 12, 12, 12))
 }
 
 score_distribution_plot <- function(scores) {
@@ -118,15 +116,14 @@ score_distribution_plot <- function(scores) {
   a <- ggplot2::ggplot(scores, ggplot2::aes(x = income_fy2025, y = main_score, fill = income_fy2025)) +
     ggplot2::geom_boxplot(width = 0.6, outlier.shape = NA, linewidth = 0.4) + ggplot2::scale_fill_manual(values = REPORT_INCOME_COLOURS,
     guide = "none") + ggplot2::scale_x_discrete(labels = labs) + ggplot2::scale_y_continuous(limits = c(0,
-    2), breaks = seq(0, 2, 0.5)) + ggplot2::labs(title = "A. Score distribution", x = NULL, y = "Preparedness score (0–2)") +
+    2), breaks = seq(0, 2, 0.5)) + ggplot2::labs(x = NULL, y = "Preparedness score (0–2)") +
     report_theme()
   b <- ggplot2::ggplot(scores, ggplot2::aes(x = main_score, colour = income_fy2025)) + ggplot2::stat_ecdf(linewidth = 0.9) +
     ggplot2::scale_colour_manual(values = REPORT_INCOME_COLOURS) + ggplot2::scale_x_continuous(limits = c(0,
     2), breaks = seq(0, 2, 0.5)) + ggplot2::scale_y_continuous(labels = scales::label_percent()) +
-    ggplot2::labs(title = "B. Empirical cumulative distribution", x = "Preparedness score (0–2)",
+    ggplot2::labs(x = "Preparedness score (0–2)",
       y = "Cumulative proportion") + report_theme()
-  a/b + patchwork::plot_annotation(title = "Supplementary Figure 5. Continuous preparedness score",
-    caption = "Item-weighted mean of available values from 81 specified items. Boxes: median and interquartile range; whiskers: 1.5 times the interquartile range. Outliers omitted from boxes; all valid scores enter the ECDF.")
+  a/b + patchwork::plot_annotation(tag_levels = "A")
 }
 
 score_sensitivity_plot <- function(scores) {
@@ -144,8 +141,7 @@ score_sensitivity_plot <- function(scores) {
     n)), size = 3, inherit.aes = TRUE) + ggplot2::facet_wrap(ggplot2::vars(analysis), ncol = 2) +
     ggplot2::scale_fill_manual(values = REPORT_INCOME_COLOURS, guide = "none") + ggplot2::scale_x_discrete(labels = c(`Low income` = "LIC",
     `Lower middle income` = "LMIC", `Upper middle income` = "UMIC", `High income` = "HIC")) + ggplot2::scale_y_continuous(limits = c(0,
-    2.2), breaks = seq(0, 2, 0.5)) + ggplot2::labs(title = "Supplementary Figure 6. Preparedness-score sensitivity analyses",
-    x = NULL, y = "Preparedness score (0–2)", caption = "All analyses use the same response coding. Domain means require at least one valid item. The half-item analysis requires 41 of 81 items overall.") +
+    2.2), breaks = seq(0, 2, 0.5)) + ggplot2::labs(x = NULL, y = "Preparedness score (0–2)") +
     report_theme(10)
 }
 
@@ -172,30 +168,25 @@ render_final_figures <- function(root = getwd()) {
   plots$Figure_1_Geographic_Representation <- map_plot(cohort, paths)
   save_final_figure(plots[[1]], names(plots)[1], paths, 14, 7)
   panels <- list()
-  specs <- list(c("Figure_2a_Multidisciplinary_Access", "A. Multidisciplinary care access"), c("Figure_2b_Diagnostic_Access",
-    "B. Access to diagnostic investigations"), c("Figure_3a_Diagnostic_Delays", "A. Delays across the care pathway"),
-    c("Figure_3b_Misdiagnosis", "B. Diagnostic confusion before IBD diagnosis"), c("Figure_4_Therapy_Access",
-      "Figure 4. Therapeutic access"), c("Figure_5_Surgical_Capacity", "Figure 5. Surgical capacity"),
-    c("Supplementary_Figure_1_Comfort_Difficult_IBD", "Supplementary Figure 1. Clinical comfort"),
-    c("Supplementary_Figure_2_Education_Training", "Supplementary Figure 2. Education and training"),
-    c("Supplementary_Figure_3_Research_Participation_and_Gaps", "Supplementary Figure 3. Research participation and priorities"),
-    c("Supplementary_Figure_4_Policy_Sociocultural", "Supplementary Figure 4. Sociocultural barriers and perceived contributors to inequity"))
+  specs <- c("Figure_2a_Multidisciplinary_Access", "Figure_2b_Diagnostic_Access",
+    "Figure_3a_Diagnostic_Delays", "Figure_3b_Misdiagnosis", "Figure_4_Therapy_Access",
+    "Figure_5_Surgical_Capacity", "Supplementary_Figure_1_Comfort_Difficult_IBD",
+    "Supplementary_Figure_2_Education_Training", "Supplementary_Figure_3_Research_Participation_and_Gaps",
+    "Supplementary_Figure_4_Policy_Sociocultural")
   for (s in specs) {
-    z <- data[[s[1]]]
-    p <- response_plot(z, s[2])
+    z <- data[[s]]
+    p <- response_plot(z)
     h <- max(5.5, 2.4 + 0.42 * length(unique(paste(z$panel, z$item))))
-    save_final_figure(p, s[1], paths, 15, h)
-    panels[[s[1]]] <- p
+    save_final_figure(p, s, paths, 15, h)
+    panels[[s]] <- p
   }
-  plots$Figure_2_Multidisciplinary_and_Diagnostic_Access <- (panels$Figure_2a_Multidisciplinary_Access +
-    ggplot2::labs(caption = NULL))/(panels$Figure_2b_Diagnostic_Access + ggplot2::labs(caption = NULL)) +
-    patchwork::plot_annotation(title = "Figure 2. Multidisciplinary support and diagnostic access",
-      caption = "World Bank FY2025. Item-specific valid response denominators are reported in the accompanying tables; cohort N is shown above each income group.")
+  plots$Figure_2_Multidisciplinary_and_Diagnostic_Access <- panels$Figure_2a_Multidisciplinary_Access /
+    panels$Figure_2b_Diagnostic_Access + patchwork::plot_annotation(tag_levels = "A")
   save_final_figure(plots$Figure_2_Multidisciplinary_and_Diagnostic_Access, "Figure_2_Multidisciplinary_and_Diagnostic_Access",
     paths, 15, 12)
-  plots$Figure_3_Delays_and_Diagnostic_Confusion <- ((panels$Figure_3a_Diagnostic_Delays + ggplot2::labs(caption = NULL))/(panels$Figure_3b_Misdiagnosis +
-    ggplot2::labs(caption = NULL))) + patchwork::plot_layout(heights = c(1, 2.4)) + patchwork::plot_annotation(title = "Figure 3. Care delays and diagnostic confusion",
-    caption = "Delay proportions exclude Not sure responses. Diagnostic confusion bars show the percentage ranking the condition first among valid responses for that item.")
+  plots$Figure_3_Delays_and_Diagnostic_Confusion <- (panels$Figure_3a_Diagnostic_Delays /
+    panels$Figure_3b_Misdiagnosis) + patchwork::plot_layout(heights = c(1, 2.4)) +
+    patchwork::plot_annotation(tag_levels = "A")
   save_final_figure(plots$Figure_3_Delays_and_Diagnostic_Confusion, "Figure_3_Delays_and_Diagnostic_Confusion",
     paths, 15, 14)
   plots$Supplementary_Figure_5_Preparedness_Distribution <- score_distribution_plot(scores)
@@ -209,7 +200,7 @@ render_final_figures <- function(root = getwd()) {
   gi_data <- categorical_summary(gi, paste0("q10_", 1:5), "income_fy2025", labels, transform = function(x) map_ordered_label(x,
     IBD_COMFORT_LEVELS), levels = IBD_COMFORT_LEVELS)
   readr::write_csv(gi_data, file.path(paths$figures, "Supplementary_Figure_7_GI_IBD_Clinical_Comfort_data.csv"))
-  plots$Supplementary_Figure_7_GI_IBD_Clinical_Comfort <- response_plot(gi_data, "Supplementary Figure 7. Clinical comfort among GI/IBD physicians")
+  plots$Supplementary_Figure_7_GI_IBD_Clinical_Comfort <- response_plot(gi_data)
   save_final_figure(plots$Supplementary_Figure_7_GI_IBD_Clinical_Comfort, "Supplementary_Figure_7_GI_IBD_Clinical_Comfort",
     paths, 15, 6.5)
   policy_summary <- build_policy_response_summary(paths)
@@ -224,11 +215,8 @@ render_final_figures <- function(root = getwd()) {
   }))
   readr::write_csv(policy, file.path(paths$figures, "Supplementary_Figure_8_Policy_Availability_data.csv"))
   data$Supplementary_Figure_8_Policy_Availability <- policy
-  plots$Supplementary_Figure_8_Policy_Availability <- response_plot(policy,
-    "Supplementary Figure 8. Policy and programme availability", show_caption = FALSE, include_unknown = TRUE) +
-    ggplot2::labs(x = "Percentage of all answered responses (Yes + No + Not sure)",
-      caption = paste("Only blank responses are excluded; header cohort N is not the bar denominator. Not sure remains unscored.\n",
-        "Table S12 gives Yes/No/Not sure counts, answered and known denominators, blanks and conditional Yes/No percentages.")) +
+  plots$Supplementary_Figure_8_Policy_Availability <- response_plot(policy, include_unknown = TRUE) +
+    ggplot2::labs(x = "Percentage of all answered responses (Yes + No + Not sure)") +
     ggplot2::theme(panel.spacing.x = grid::unit(0.7, "cm"))
   save_final_figure(plots$Supplementary_Figure_8_Policy_Availability, "Supplementary_Figure_8_Policy_Availability",
     paths, 15, 9)
