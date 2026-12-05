@@ -51,9 +51,14 @@ table_display_titles <- c(Table1_demographics_wide = "Table 1. Respondent charac
   binary_country_support = "Respondents and countries contributing to item-level comparisons", contributing_item_domain_counts = "Numbers of contributing score items and domains",
   score_selection_by_profession_income_setting = "Score availability and coverage by respondent characteristics",
   internal_consistency = "Internal consistency of preparedness items and domains", scoring_dictionary = "Preparedness-score item coding dictionary",
-  score_scenarios = "Primary and supplementary preparedness-score specifications", score_impact = "Audit of the original and final preparedness scores")
+  score_scenarios = "Primary and supplementary preparedness-score specifications", score_impact = "Audit of the original and final preparedness scores",
+  policy_response_denominators = "Supplementary Table S12. Policy responses, including Not sure, with both denominators")
 
 table_note <- function(stem) {
+  if (stem == "policy_response_denominators")
+    return(paste("Answered = Yes + No + Not sure; blank responses are excluded from this denominator and reported separately.",
+      "Known = Yes + No. Known-response percentages are conditional on a Yes/No answer and are not percentages of all respondents who answered the item.",
+      "Not sure remains missing in the preparedness composite. Policy items are descriptive; no additional hypothesis tests are performed."))
   if (stem == "Table1_demographics_wide")
     return(paste("Values are n (%) unless specified. Percentages use available responses for each characteristic.",
       "Missing rows use the full income-group denominator. Multiple-response categories may total more than 100%.",
@@ -79,6 +84,53 @@ table_note <- function(stem) {
     return(paste("The composite contains 81 specified items. Q37: Yes 2, No 0, Not sure missing.",
       "Q12/Q17 access: No 0, Limited 2/3, Moderate 4/3, Full 2.", "Q17 catch-all rows do not contribute. Q22 Not relevant and Q14 Not sure are unscored."))
   "World Bank FY2025 income classification. Source: the reproducible R analysis accompanying this report."
+}
+
+build_policy_response_summary <- function(paths) {
+  responses <- read_report_csv(file.path(paths$tables, "all_response_distributions.csv"))
+  responses <- responses[grepl("^q37_[0-9]+$", responses$variable), , drop = FALSE]
+  known <- responses |>
+    dplyr::group_by(variable, item, income = group) |>
+    dplyr::summarise(yes_n = sum(n[tolower(category) == "yes"]),
+      no_n = sum(n[tolower(category) == "no"]), .groups = "drop")
+  denominators <- read_report_csv(file.path(paths$tables, "unknown_response_denominators.csv"))
+  denominators <- denominators[grepl("^q37_[0-9]+$", denominators$variable), , drop = FALSE]
+  result <- dplyr::left_join(known, denominators, by = c("variable", "income")) |>
+    dplyr::transmute(variable, item, income, cohort_n = total, answered_n = raw_answered,
+      blank_n = total - raw_answered, known_n = valid_answered, yes_n, no_n,
+      not_sure_n = excluded_unknown_or_not_relevant)
+  stopifnot(nrow(result) == 48L, !anyNA(result),
+    all(result$yes_n + result$no_n == result$known_n),
+    all(result$known_n + result$not_sure_n == result$answered_n),
+    all(result$answered_n + result$blank_n == result$cohort_n))
+  overall <- result |>
+    dplyr::group_by(variable, item) |>
+    dplyr::summarise(dplyr::across(dplyr::ends_with("_n"), sum), .groups = "drop") |>
+    dplyr::mutate(income = "Overall")
+  result <- dplyr::bind_rows(result, overall) |>
+    dplyr::mutate(yes_pct_all_answered = 100 * yes_n / answered_n,
+      no_pct_all_answered = 100 * no_n / answered_n,
+      not_sure_pct_all_answered = 100 * not_sure_n / answered_n,
+      yes_pct_known = 100 * yes_n / known_n,
+      no_pct_known = 100 * no_n / known_n)
+  result <- result[order(as.integer(sub("q37_", "", result$variable)),
+    match(result$income, c("Overall", "Low income", "Lower middle income", "Upper middle income", "High income"))), ]
+  readr::write_csv(result, file.path(paths$tables, "policy_response_denominators.csv"))
+  result
+}
+
+policy_response_gt <- function(data, title = table_display_titles[["policy_response_denominators"]]) {
+  display <- data |>
+    dplyr::transmute(item, Income = income, `Cohort N` = cohort_n, `Answered n` = answered_n,
+      `Blank n` = blank_n, `Yes n (%)` = sprintf("%s (%.1f%%)", yes_n, yes_pct_all_answered),
+      `No n (%)` = sprintf("%s (%.1f%%)", no_n, no_pct_all_answered),
+      `Not sure n (%)` = sprintf("%s (%.1f%%)", not_sure_n, not_sure_pct_all_answered),
+      `Known n` = known_n, `Yes % known` = sprintf("%.1f%%", yes_pct_known),
+      `No % known` = sprintf("%.1f%%", no_pct_known))
+  publication_gt(display, title, table_note("policy_response_denominators"),
+    group_col = "item", row_col = "Income") |>
+    gt::tab_spanner("Among all answered responses", columns = c(`Yes n (%)`, `No n (%)`, `Not sure n (%)`)) |>
+    gt::tab_spanner("Conditional on Yes/No", columns = c(`Known n`, `Yes % known`, `No % known`))
 }
 
 render_response_tables <- function(paths) {
@@ -113,6 +165,13 @@ render_response_tables <- function(paths) {
       note <- paste(note, "For ranked questions, 1 denotes the highest rank; the full distribution of ranks is shown.")
     if (q == "q17")
       note <- paste(note, "The ALL are available, Other and Don’t know rows are retained descriptively but excluded from the preparedness score.")
+    if (q == "q37") {
+      title <- "Question 37. Yes/No percentages conditional on a known response"
+      note <- paste("Each cell is n / (Yes + No) (%). These conditional percentages exclude Not sure and blank responses.",
+        "They do not represent percentages of everyone who answered the item. See [Supplementary Table S12](../tables/policy_response_denominators.html)",
+        "for Yes, No and Not sure among all answered responses, both denominators and separate blank counts.",
+        "Not sure remains missing in the preparedness composite.")
+    }
     out <- file.path(paths$html, "questions", paste0(toupper(q), ".html"))
     save_publication_table(publication_gt(value_table, title, note, group_col = "item", row_col = "category"),
       out)
@@ -120,8 +179,10 @@ render_response_tables <- function(paths) {
       dplyr::select(variable, item, group, denominator, group_n, missing_n, invalid_n) |>
       dplyr::distinct()
     denom$unavailable_n <- denom$group_n - denom$denominator
-    save_publication_table(publication_gt(denom, paste0("Question ", sub("q", "", q), ". Denominator audit"),
-      "Unavailable responses are the difference between the full group count and the valid response denominator."),
+    denom_note <- "Unavailable responses are the difference between the full group count and the valid response denominator."
+    if (q == "q37") denom_note <- paste(denom_note,
+      "Here, unavailable includes Not sure plus blank responses. Supplementary Table S12 reports those counts separately and also uses the all-answered denominator.")
+    save_publication_table(publication_gt(denom, paste0("Question ", sub("q", "", q), ". Denominator audit"), denom_note),
       file.path(paths$html, "questions", paste0(toupper(q), "_denominators.html")))
     readr::write_csv(value_table, file.path(paths$tables, paste0("Question_", toupper(q), "_display.csv")))
     index[[length(index) + 1L]] <- data.frame(kind = "Question table", title = title, path = paste0("questions/",
@@ -132,6 +193,7 @@ render_response_tables <- function(paths) {
 
 render_final_tables <- function(root = getwd()) {
   paths <- report_paths(root)
+  build_policy_response_summary(paths)
   dir.create(file.path(paths$root, ".cache", "sass"), recursive = TRUE, showWarnings = FALSE)
   options(sass.cache = file.path(paths$root, ".cache", "sass"))
   dir.create(paths$html, recursive = TRUE, showWarnings = FALSE)
@@ -162,7 +224,9 @@ render_final_tables <- function(root = getwd()) {
     row_col <- if ("category" %in% names(data) && !is.null(group_col))
       "category" else NULL
     out <- file.path(paths$html, "tables", paste0(stem, ".html"))
-    save_publication_table(publication_gt(data, title, table_note(stem), group_col, row_col), out)
+    display <- if (stem == "policy_response_denominators") policy_response_gt(data, title) else
+      publication_gt(data, title, table_note(stem), group_col, row_col)
+    save_publication_table(display, out)
     index[[length(index) + 1L]] <- data.frame(kind = if (stem == "Table1_demographics_wide")
       "Main table" else "Supplementary table", title = title, path = paste0("tables/", stem, ".html"), source = paste0("../tables/",
       stem, ".csv"))

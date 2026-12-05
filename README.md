@@ -36,6 +36,8 @@ All item contributions have a 0–2 range. Q37 Yes = 2, No = 0, and Not sure = m
 
 No within-domain 50% or 80% completion rule is applied. The pooled median split is a supplementary descriptive presentation; values at or above the median are grouped together. It is not a validated clinical threshold. Unknown responses are not interpreted as absent resources; score-availability counts and item mixes are reported.
 
+Q37 descriptive reporting retains Not sure as a visible response category. Supplementary Table S12 (`policy_response_denominators.csv`) reports Yes, No and Not sure among all answered responses, the separate blank count, and conditional Yes/No percentages among known responses. Supplementary Figure S8 uses the all-answered denominator. The existing Q37 response table retains conditional Yes/No percentages and explicitly identifies that denominator. These descriptive presentations do not change score coding or add hypothesis tests.
+
 ## Inference
 
 Respondents contribute equally; no sampling or population weights are introduced. Countries define clusters. Income contrasts use linear models with CR2 variance adjustment and Satterthwaite degrees of freedom. Binary contrasts are percentage-point differences. The efficient closed-form calculation for this unadjusted nested-country design is verified against the official `clubSandwich` implementation. Overall income-group comparisons use its approximate Hotelling T-squared (HTZ) test. Where support or the covariance matrix is insufficient, the test is reported as not estimable rather than forced.
@@ -46,7 +48,7 @@ GI/IBD-physician sensitivity analyses include general gastroenterologists and ph
 
 ## Independent Python check
 
-Install `python/requirements.txt`, then run `python python/verify_independent.py` after the R analysis. Python independently reconstructs the cohort, item scoring, domains, coverage rules, categorical counts, binary outcomes and CR2 pairwise inference from the original export and reference definitions. It compares results with R output, writes machine-readable pass/fail records and exits with an error on a mismatch. It does not independently reproduce the multivariate HTZ implementation; that test uses `clubSandwich` directly.
+Install `python/requirements.txt`, then run `python python/verify_independent.py` after `run_all.R` has generated the tables and figures. Python independently reconstructs the cohort, item scoring, domains, coverage rules, categorical counts, binary outcomes and CR2 pairwise inference from the original export and reference definitions. It also verifies the policy companion table and three-category figure data, including both denominators and blank counts. It compares results with R output, writes machine-readable pass/fail records and exits with an error on a mismatch. It does not independently reproduce the multivariate HTZ implementation; that test uses `clubSandwich` directly.
 
 The verification uses NumPy and pandas. Its Student-t probabilities and quantiles use an incomplete-beta implementation with known-quantile checks, avoiding a SciPy dependency.
 
