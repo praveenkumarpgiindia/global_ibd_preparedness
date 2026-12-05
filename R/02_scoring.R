@@ -3,6 +3,28 @@ DOMAIN_NAMES <- c(q10 = "Clinical comfort", q12 = "Diagnostic access", q14 = "Ca
   q33 = "Guideline applicability", q37 = "Policy infrastructure", q38 = "Sociocultural barriers")
 DOMAIN_COUNTS <- c(q10 = 5, q12 = 9, q14 = 4, q17 = 20, q22 = 1, q26 = 5, q31 = 10, q33 = 7, q37 = 12,
   q38 = 8)
+
+# Questionnaire response order for the scoring dictionary; this does not alter scores.
+SCORE_RESPONSE_ORDER <- list(
+  q10 = c("very uncomfortable", "uncomfortable", "neutral", "comfortable", "very comfortable"),
+  q12 = c("no access", "limited access", "moderate access", "full access"),
+  q14 = c("less than 1 month", "1-6 months", "7-12 months", "1-2 years", "more than 2 years", "not sure"),
+  q17 = c("no access", "limited access", "moderate access", "full access"),
+  q22 = c("nearly impossible", "very difficult", "difficult", "neutral", "easy", "very easy", "not relevant in my region"),
+  q26 = c("not available", "limited availability", "readily available"),
+  q31 = c("not addressed at all", "poorly addressed", "moderately addressed", "well addressed", "fully addressed"),
+  q33 = c("not applicable", "partially applicable", "mostly applicable"),
+  q37 = c("yes", "no", "not sure"),
+  q38 = c("no impact", "minimal impact", "moderate impact", "significant impact", "very significant impact")
+)
+
+ordered_score_responses <- function(x, q) {
+  values <- unique(x[!is.na(x)])
+  key <- tolower(trimws(sub("[:(].*$", "", values)))
+  rank <- match(key, SCORE_RESPONSE_ORDER[[q]])
+  values[order(rank, seq_along(values), na.last = TRUE)]
+}
+
 score_value <- function(x, q, original = FALSE) {
   s <- tolower(trimws(x))
   out <- rep(NA_real_, length(x))
@@ -93,9 +115,11 @@ build_scores <- function(d, metadata) {
   wr(scores, "scores", "data")
   wr(cbind(analysis_id = d$analysis_id, items), "scored_items", "data")
   wr(cbind(analysis_id = d$analysis_id, domains), "domain_scores", "data")
-  dictionary <- do.call(rbind, lapply(old_names, function(v) {
+  dictionary_names <- unlist(lapply(names(cols), function(q) if (q == "q17")
+    c(cols[[q]], paste0("q17_", 21:23)) else cols[[q]]), use.names = FALSE)
+  dictionary <- do.call(rbind, lapply(dictionary_names, function(v) {
     q <- sub("_[0-9]+$", "", v)
-    vals <- sort(unique(d[[v]][!is.na(d[[v]])]))
+    vals <- ordered_score_responses(d[[v]], q)
     data.frame(variable = v, item = metadata$item_label[match(v, metadata$variable)], domain = unname(DOMAIN_NAMES[q]),
       response = vals, score = if (v %in% item_names)
         score_value(vals, q) else NA_real_, included_in_score = v %in% item_names, original_score = score_value(vals,
