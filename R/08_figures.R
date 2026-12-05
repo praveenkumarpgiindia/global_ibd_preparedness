@@ -99,7 +99,8 @@ map_plot <- function(cohort, paths) {
     ggplot2::geom_point(data = points, ggplot2::aes(x = LABEL_X, y = LABEL_Y, size = respondents,
       fill = income_fy2025), shape = 21, colour = "#303030", stroke = 0.25, alpha = 0.85) + ggplot2::scale_fill_manual(values = REPORT_INCOME_COLOURS,
     breaks = REPORT_INCOME, na.value = "#E8E8E8", drop = FALSE) + ggplot2::scale_size_continuous(name = "Respondents",
-    range = c(1.5, 8), transform = "sqrt", breaks = c(1, 50, 250, 500)) + ggplot2::coord_sf(xlim = c(-180,
+    range = c(1.5, 8), transform = "sqrt", breaks = c(1, 50, 250, 500)) + ggplot2::guides(size = ggplot2::guide_legend(order = 1),
+    fill = ggplot2::guide_legend(order = 2)) + ggplot2::coord_sf(xlim = c(-180,
     180), ylim = c(-60, 90), expand = FALSE) + ggplot2::labs(title = "Figure 1. Geographic representation",
     fill = NULL, subtitle = paste0(format(nrow(cohort), big.mark = ","), " respondents across ",
       nrow(country), " countries/economies"), caption = "Markers show approximate country/economy locations and increase in size with respondent count; they are not individual respondent locations. Grey polygons: no included respondents.") +
