@@ -1,0 +1,11 @@
+data_private/*
+!data_private/README.md
+outputs/
+.Rhistory
+.RData
+.Rproj.user/
+__pycache__/
+*.pyc
+.Rlibrary/
+.cache/
+Rplots.pdf

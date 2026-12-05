@@ -1,0 +1,253 @@
+COUNTRY_NAME,COUNTRY_CODE,CONTINENT
+Afghanistan,AFG,Asia
+Albania,ALB,Europe
+Andorra,AND,Europe
+United Arab Emirates,ARE,Asia
+Argentina,ARG,South America
+Armenia,ARM,Asia
+Antigua and Barbuda,ATG,North America
+Australia,AUS,Oceania
+Christmas Island (Aus.),CXR,Oceania
+Cocos (Keeling) Islands (Aus.),CCK,Oceania
+Heard Island and McDonald Islands (Aus.),HMD,Oceania
+Norfolk Island (Aus.),NFK,Oceania
+Austria,AUT,Europe
+Azerbaijan,AZE,Asia
+Burundi,BDI,Africa
+Belgium,BEL,Europe
+Benin,BEN,Africa
+Burkina Faso,BFA,Africa
+Bangladesh,BGD,Asia
+Bulgaria,BGR,Europe
+Bahrain,BHR,Asia
+The Bahamas,BHS,North America
+Bosnia and Herzegovina,BIH,Europe
+Belarus,BLR,Europe
+Belize,BLZ,North America
+Bolivia,BOL,South America
+Brazil,BRA,South America
+Barbados,BRB,North America
+Brunei Darussalam,BRN,Asia
+Bhutan,BTN,Asia
+Botswana,BWA,Africa
+Central African Republic,CAF,Africa
+Canada,CAN,North America
+Switzerland,CHE,Europe
+Chile,CHL,South America
+China,CHN,Asia
+Côte d'Ivoire,CIV,Unknown
+Cameroon,CMR,Africa
+Democratic Republic of Congo,COD,Unknown
+Congo,COG,Africa
+Comoros,COM,Africa
+Cabo Verde,CPV,Unknown
+Costa Rica,CRI,North America
+Cuba,CUB,North America
+Cyprus,CYP,Europe
+Czech Republic,CZE,Europe
+Germany,DEU,Europe
+Dominica,DMA,North America
+Denmark,DNK,Europe
+Faroe Islands (Den.),FRO,Europe
+Greenland (Den.),GRL,Europe
+Dominican Republic,DOM,North America
+Algeria,DZA,Africa
+Ecuador,ECU,South America
+Arab Republic of Egypt,EGY,Africa
+Eritrea,ERI,Africa
+Spain,ESP,Europe
+Estonia,EST,Europe
+Finland,FIN,Europe
+Fiji,FJI,Oceania
+France,FRA,Europe
+French Polynesia (Fr.),PYF,Oceania
+French Southern and Antarctic Lands (Fr.),ATF,Oceania
+New Caledonia (Fr.),NCL,Oceania
+Saint-Pierre-et-Miquelon (Fr.),SPM,North America
+Wallis and Futuna (Fr.),WLF,Oceania
+Saint-Barthélemy (Fr.),BLM,Unknown
+Saint-Martin (Fr.),MAF,Unknown
+Federated States of Micronesia,FSM,Oceania
+Gabon,GAB,Africa
+Anguilla (U.K.),AIA,Unknown
+Bermuda (U.K.),BMU,North America
+British Indian Ocean Territory (U.K.),IOT,Unknown
+British Virgin Islands (U.K.),VGB,Unknown
+Cayman Islands (U.K.),CYM,Unknown
+Gibraltar (U.K.),GIB,Unknown
+Guernsey (U.K.),GGY,Unknown
+Isle of Man (U.K.),IMN,Unknown
+Jersey (U.K.),JEY,Unknown
+Montserrat (U.K.),MSR,Unknown
+Pitcairn Islands (U.K.),PCN,Oceania
+"Saint Helena, Ascension and Tristan da Cunha (U.K.)",SHN,Unknown
+Turks and Caicos Islands (U.K.),TCA,Unknown
+United Kingdom,GBR,Europe
+Georgia,GEO,Unknown
+Guinea,GIN,Africa
+The Gambia,GMB,Africa
+Guinea-Bissau,GNB,Africa
+Equatorial Guinea,GNQ,Africa
+Greece,GRC,Europe
+Grenada,GRD,North America
+Guatemala,GTM,North America
+Guyana,GUY,South America
+Honduras,HND,North America
+Croatia,HRV,Europe
+Hungary,HUN,Europe
+Indonesia,IDN,Asia
+India,IND,Asia
+Ireland,IRL,Europe
+Islamic Republic of Iran,IRN,Asia
+Iceland,ISL,Europe
+Israel,ISR,Asia
+Italy,ITA,Europe
+Jamaica,JAM,North America
+Jordan,JOR,Asia
+Japan,JPN,Asia
+Kazakhstan,KAZ,Asia
+Kyrgyz Republic,KGZ,Asia
+Kiribati,KIR,Unknown
+Saint Kitts and Nevis,KNA,North America
+Republic of Korea,KOR,Asia
+Kosovo,KSV,Europe
+Kuwait,KWT,Asia
+Lao People's Democratic Republic,LAO,Asia
+Liberia,LBR,Africa
+Libya,LBY,Africa
+Saint Lucia,LCA,North America
+Liechtenstein,LIE,Europe
+Sri Lanka,LKA,Asia
+Lesotho,LSO,Africa
+Lithuania,LTU,Europe
+Luxembourg,LUX,Europe
+Latvia,LVA,Europe
+Morocco,MAR,Africa
+Monaco,MCO,Europe
+Madagascar,MDG,Africa
+Maldives,MDV,Asia
+Marshall Islands,MHL,Oceania
+North Macedonia,MKD,Europe
+Mali,MLI,Africa
+Malta,MLT,Europe
+Myanmar,MMR,Asia
+Montenegro,MNE,Europe
+Mongolia,MNG,Asia
+Mauritania,MRT,Africa
+Mauritius,MUS,Africa
+Malawi,MWI,Africa
+Malaysia,MYS,Asia
+Namibia,NAM,Africa
+Nigeria,NGA,Africa
+Nicaragua,NIC,North America
+Aruba (Neth.),ABW,South America
+Netherlands,NLD,Europe
+"Bonaire, Sint Eustatius and Saba",BES,South America
+Curaçao (Neth.),CUW,South America
+Sint Maarten (Neth.),SXM,South America
+Bouvet Island (Nor.),BVT,Europe
+Norway,NOR,Europe
+Svalbard and Jan Mayen (Nor.),SJM,Europe
+Nepal,NPL,Asia
+Nauru,NRU,Oceania
+Cook Islands (N.Z.),COK,Oceania
+New Zealand,NZL,Oceania
+Niue (N.Z.),NIU,Oceania
+Tokelau (N.Z.),TKL,Oceania
+Oman,OMN,Asia
+Pakistan,PAK,Asia
+Panama,PAN,North America
+Peru,PER,South America
+Philippines,PHL,Asia
+Palau,PLW,Oceania
+Papua New Guinea,PNG,Oceania
+Poland,POL,Europe
+D. P. R. of Korea,PRK,Asia
+Portugal,PRT,Europe
+Paraguay,PRY,South America
+West Bank and Gaza,PSE,Asia
+Qatar,QAT,Asia
+Romania,ROU,Europe
+Russian Federation,RUS,Asia
+Rwanda,RWA,Africa
+Saudi Arabia,SAU,Asia
+Sudan,SDN,Africa
+Senegal,SEN,Africa
+Singapore,SGP,Asia
+Solomon Islands,SLB,Oceania
+El Salvador,SLV,North America
+San Marino,SMR,Europe
+Somalia,SOM,Africa
+Serbia,SRB,Europe
+São Tomé and Príncipe,STP,Africa
+Suriname,SUR,South America
+Slovak Republic,SVK,Europe
+Slovenia,SVN,Europe
+Sweden,SWE,Europe
+Eswatini,SWZ,Africa
+Seychelles,SYC,Africa
+Syrian Arab Republic,SYR,Asia
+Chad,TCD,Africa
+Togo,TGO,Africa
+Thailand,THA,Asia
+Tajikistan,TJK,Asia
+Turkmenistan,TKM,Asia
+Timor-Leste,TLS,Asia
+Tonga,TON,Oceania
+Trinidad and Tobago,TTO,North America
+Tunisia,TUN,Africa
+Türkiye,TUR,Europe
+Tuvalu,TUV,Oceania
+Tanzania,TZA,Africa
+Uganda,UGA,Africa
+Ukraine,UKR,Europe
+Uruguay,URY,South America
+American Samoa (U.S.),ASM,Oceania
+U.S. Minor Outlying Islands,UMI,Oceania
+Guam (U.S.),GUM,North America
+Northern Mariana Islands (U.S.),MNP,North America
+Puerto Rico (U.S.),PRI,North America
+United States Virgin Islands (U.S.),VIR,North America
+United States of America,USA,North America
+Uzbekistan,UZB,Asia
+Vatican City,VAT,Europe
+Saint Vincent and the Grenadines,VCT,North America
+R. B. de Venezuela,VEN,South America
+Vietnam,VNM,Asia
+Vanuatu,VUT,Oceania
+Samoa,WSM,Oceania
+Republic of Yemen,YEM,Asia
+South Africa,ZAF,Africa
+Zambia,ZMB,Africa
+Zimbabwe,ZWE,Africa
+Angola,AGO,Africa
+Moldova,MDA,Europe
+Mozambique,MOZ,Africa
+Cambodia,KHM,Asia
+Sierra Leone,SLE,Africa
+Lebanon,LBN,Asia
+Colombia,COL,South America
+Ghana,GHA,Africa
+Ethiopia,ETH,Africa
+Haiti,HTI,North America
+Iraq,IRQ,Asia
+Niger,NER,Africa
+Djibouti,DJI,Africa
+Kenya,KEN,Africa
+South Sudan,SSD,Africa
+Mexico,MEX,North America
+hong kong sar,,Asia
+viet nam,,Asia
+south korea,,Asia
+united kingdom of great britain and northern ireland,,Europe
+egypt,,Africa
+iran,,Asia
+turkey,,Europe
+the former yugoslav republic of macedonia,,Europe
+united republic of tanzania,,Africa
+taiwan,,Asia
+democratic republic of the congo,,Africa
+other,,NA
+slovakia,,Europe
+libyan arab jamahiriya,,Africa
+NA,,NA
