@@ -1,0 +1,164 @@
+---
+title: "Global IBD preparedness: reproducible analysis report"
+subtitle: "World Bank FY2025 income groups"
+params:
+  recompute: false
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    number_sections: true
+    self_contained: true
+    theme: readable
+    code_folding: hide
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE,warning=FALSE,message=FALSE,results='asis')
+.libPaths(c(file.path(getwd(),'.Rlibrary'),.libPaths()))
+required_outputs <- file.path('outputs','tables',c('score_scenarios.csv','score_summary_by_income.csv',
+  'score_CR2_contrasts.csv','contributing_item_domain_counts.csv','internal_consistency.csv','Table1_demographics_wide.csv'))
+rebuild <- isTRUE(params$recompute) || !all(file.exists(required_outputs))
+if(rebuild) source('run_analysis.R')
+if(!exists('report_paths')) source('R/07_tables.R')
+paths <- report_paths(getwd())
+dir.create(file.path(paths$root,'.cache','sass'),recursive=TRUE,showWarnings=FALSE)
+options(sass.cache=file.path(paths$root,'.cache','sass'))
+if(rebuild || !file.exists(file.path(paths$figures,'Supplementary_Figure_8_Policy_Availability.png'))) {
+  if(!exists('clean_text')) source('R/00_utils.R')
+  if(!exists('build_figure_data')) source('R/03_descriptive_helpers.R')
+  source('R/08_figures.R')
+  render_final_figures(paths$root)
+  render_final_tables(paths$root)
+  source('R/09_report.R')
+  write_review_index(paths$root)
+  write_document_manifests(paths$root)
+}
+cohort <- read_report_csv(file.path(paths$data,'cohort.csv'))
+scores <- read_report_csv(file.path(paths$data,'scores.csv'))
+show_table <- function(stem,title=NULL,note=NULL) {
+  file <- file.path(paths$tables,paste0(stem,'.csv'))
+  if(!file.exists(file)) stop('Required report source missing: ',file)
+  data <- read_report_csv(file)
+  if(stem %in% c('score_summary_by_income','score_summary_by_cohort_income') && 'scenario' %in% names(data))
+    data <- data[data$scenario!='original_score',,drop=FALSE]
+  if(is.null(title)) title <- gsub('_',' ',stem)
+  cat(gt::as_raw_html(publication_gt(data,title,note)),sep='\n')
+}
+show_figure <- function(stem) {
+  knitr::include_graphics(file.path(paths$figures,paste0(stem,'.png')))
+}
+```
+
+# Analysis population and methods
+
+The analysis includes `r format(nrow(cohort),big.mark=',')` respondents from `r length(unique(cohort$mapped_country))` countries/economies. Countries are grouped according to the World Bank FY2025 income classification. Respondents contribute equally to the principal analyses; population or sampling weights are not applied.
+
+The preparedness score comprises 81 specified items in ten domains. Each scored item ranges from 0 to 2, with larger values representing greater reported preparedness. The main score is the arithmetic mean of a respondent's available scored items and is available when at least one item is scored. There is no imputation of missing item responses.
+
+Limited and moderate access are distinguished using scores of 2/3 and 4/3; no access and full access score 0 and 2. Policy responses (Q37) score 2 for Yes and 0 for No. Not sure responses are unscored. Q22 Not relevant in my region is also unscored. The Q17 ALL are available, Other and Don't know rows do not contribute to the numerical composite; the 20 specified therapy items contribute individually.
+
+Three supplementary score specifications examine the influence of weighting and coverage: the mean of available domain means; the same equal-domain mean requiring at least seven of ten domains; and an item-weighted mean restricted to respondents with at least 41 of the 81 items scored. Each contributing domain requires at least one valid scored item. These are separate sensitivity analyses. A median split is used only for secondary descriptive tabulation.
+
+Income contrasts use country-clustered CR2 standard errors and contrast-specific Satterthwaite degrees of freedom. Pointwise 95% confidence intervals, contributing respondent and country counts, and multiplicity-adjusted p values are reported where applicable. Very few contributing countries can yield low effective degrees of freedom and wide or non-estimable intervals. These exploratory cross-sectional associations do not establish causal effects.
+
+Policy-item responses (Q37) are presented descriptively, with their known-response denominators; separate policy-item hypothesis tests are not performed.
+
+```{r scenarios}
+show_table('score_scenarios','Preparedness-score specifications')
+```
+
+# Respondent characteristics
+
+```{r table1}
+tab <- read_report_csv(file.path(paths$tables,'Table1_demographics_wide.csv'))
+cat(gt::as_raw_html(publication_gt(tab,'Table 1. Respondent characteristics',
+  table_note('Table1_demographics_wide'),group_col='characteristic',row_col='category')))
+```
+
+```{r map, results='markup', out.width='100%'}
+show_figure('Figure_1_Geographic_Representation')
+```
+
+# Preparedness results
+
+```{r score-summary}
+show_table('score_summary_by_income','Preparedness score by income group')
+```
+
+```{r score-contrasts}
+show_table('score_CR2_contrasts','Income-group score differences',table_note('score_CR2_contrasts'))
+```
+
+```{r score-figure, results='markup', out.width='100%'}
+show_figure('Supplementary_Figure_5_Preparedness_Distribution')
+```
+
+# Access and care pathways
+
+```{r main-figures, results='markup', out.width='100%'}
+knitr::include_graphics(file.path(paths$figures,paste0(c('Figure_2_Multidisciplinary_and_Diagnostic_Access',
+  'Figure_3_Delays_and_Diagnostic_Confusion','Figure_4_Therapy_Access','Figure_5_Surgical_Capacity'),'.png')))
+```
+
+The complete item-level estimates, country support and response distributions are available through the [table and figure index](index.html). Each item uses its valid response denominator; cohort counts displayed in figure headers are not assumed to be item denominators. Missing and unknown responses designated unscored are excluded from valid denominators.
+
+# Supplementary score and profession analyses
+
+```{r sensitivity-figure, results='markup', out.width='100%'}
+show_figure('Supplementary_Figure_6_Score_Sensitivity')
+```
+
+Restricted GI/IBD comparisons include general gastroenterologists and physicians with IBD-specific training. These comparisons retain the same outcome definitions and country-clustered uncertainty approach. They are reported alongside the full-cohort findings; their available respondent and country counts may be smaller.
+
+```{r gi-figure, results='markup', out.width='100%'}
+show_figure('Supplementary_Figure_7_GI_IBD_Clinical_Comfort')
+```
+
+```{r median-table}
+tab <- read_report_csv(file.path(paths$tables,'TableS_median_split_wide.csv'))
+cat(gt::as_raw_html(publication_gt(tab,'Supplementary median-split table',
+  table_note('TableS_median_split_wide'),
+  group_col=if('characteristic' %in% names(tab)) 'characteristic' else NULL,
+  row_col=if('category' %in% names(tab)) 'category' else NULL)))
+```
+
+# Coverage and internal consistency
+
+```{r coverage}
+show_table('contributing_item_domain_counts','Contributing item and domain counts')
+show_table('score_selection_by_profession_income_setting','Score availability by respondent characteristics')
+show_table('internal_consistency','Internal consistency',table_note('internal_consistency'))
+```
+
+# Additional supplementary figures
+
+```{r supplement-figures, results='markup', out.width='100%'}
+knitr::include_graphics(file.path(paths$figures,paste0(c('Supplementary_Figure_1_Comfort_Difficult_IBD','Supplementary_Figure_2_Education_Training',
+  'Supplementary_Figure_3_Research_Participation_and_Gaps','Supplementary_Figure_4_Policy_Sociocultural',
+  'Supplementary_Figure_8_Policy_Availability'),'.png')))
+```
+
+# Reproduction and verification
+
+Run the project entry script from its root directory, or select **Knit with Parameters** in RStudio and set **recompute = TRUE** to rebuild the analysis, figures and tables from the private raw input. With **recompute = FALSE**, this report reads existing derived R outputs; it also rebuilds automatically if required analysis outputs are missing. No manuscript result is entered manually. The separate Python verification compares scores, counts, summaries and applicable inferential results with R. Validation outputs and software versions are recorded with the analysis package.
+
+The public repository contains the final code, scoring specification and reproduction instructions. Participant-level data and free-text responses are not included in the public repository.
+
+```{r independent-verification}
+verification_file <- file.path(paths$root,'outputs','validation','python_validation_summary.json')
+if(file.exists(verification_file)) {
+  v <- jsonlite::fromJSON(verification_file)
+  cat(sprintf('Independent Python verification: **%s of %s comparisons passed**, with %s failures. The maximum absolute numerical difference was %.3g.\n\n',
+    format(v$passed,big.mark=','),format(v$checks,big.mark=','),v$failed,v$maximum_absolute_difference))
+  cat(v$scope,'\n\n')
+} else {
+  cat('The independent Python verification has not yet been run in this project location.\n\n')
+}
+```
+
+```{r session, results='markup'}
+sessionInfo()
+```
