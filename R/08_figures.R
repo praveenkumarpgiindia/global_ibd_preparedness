@@ -73,12 +73,18 @@ response_plot <- function(data, include_unknown = FALSE) {
 map_plot <- function(cohort, paths) {
   candidates <- c(file.path(paths$root, "reference", "ne_110m_admin_0_countries.geojson"), file.path(paths$root,
     "inputs", "ne_110m_admin_0_countries.geojson"))
-  map_file <- candidates[file.exists(candidates)][1]
-  if (is.na(map_file))
-    stop("Natural Earth geography reference is missing.")
   country <- cohort |>
     dplyr::count(mapped_country, resolved_iso3, income_fy2025, name = "respondents")
   readr::write_csv(country, file.path(paths$figures, "Figure_1_Geographic_Representation_data.csv"))
+  map_file <- candidates[file.exists(candidates)][1]
+  if (is.na(map_file)) {
+    # Remove only prior generated map assets so reports cannot display a stale map.
+    stale_map <- file.path(paths$figures, c(paste0("Figure_1_Geographic_Representation.",
+      c("png", "pdf", "svg")), "Figure_1_Geographic_Markers_data.csv"))
+    unlink(stale_map[file.exists(stale_map)])
+    message("Skipping Figure 1: optional geography file is missing; country counts are still exported.")
+    return(NULL)
+  }
   world <- suppressWarnings(sf::st_read(map_file, quiet = TRUE))
   world$join_iso3 <- world[[intersect(c("ADM0_A3", "ISO_A3"), names(world))[1]]]
   world$join_iso3[world$join_iso3 == "KOS"] <- "XKX"
@@ -165,8 +171,11 @@ render_final_figures <- function(root = getwd()) {
   }
   for (nm in names(data)) readr::write_csv(data[[nm]], file.path(paths$figures, paste0(nm, "_data.csv")))
   plots <- list()
-  plots$Figure_1_Geographic_Representation <- map_plot(cohort, paths)
-  save_final_figure(plots[[1]], names(plots)[1], paths, 14, 7)
+  map <- map_plot(cohort, paths)
+  if (!is.null(map)) {
+    plots$Figure_1_Geographic_Representation <- map
+    save_final_figure(map, "Figure_1_Geographic_Representation", paths, 14, 7)
+  }
   panels <- list()
   specs <- c("Figure_2a_Multidisciplinary_Access", "Figure_2b_Diagnostic_Access",
     "Figure_3a_Diagnostic_Delays", "Figure_3b_Misdiagnosis", "Figure_4_Therapy_Access",

@@ -81,8 +81,12 @@ cat(gt::as_raw_html(publication_gt(tab,'Table 1. Respondent characteristics',
   table_note('Table1_demographics_wide'),group_col='characteristic',row_col='category')))
 ```
 
-```{r map, results='markup', out.width='100%'}
-show_figure('Figure_1_Geographic_Representation')
+```{r map, results='asis', out.width='100%'}
+if(file.exists(file.path(paths$figures,'Figure_1_Geographic_Representation.png'))) {
+  show_figure('Figure_1_Geographic_Representation')
+} else {
+  cat('Figure 1 is omitted because the optional map geometry was not supplied. Country counts remain available in the tables.\n\n')
+}
 ```
 
 # Preparedness results

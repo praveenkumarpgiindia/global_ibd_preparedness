@@ -69,6 +69,8 @@ write_document_manifests <- function(root = getwd()) {
     Supplementary_Figure_7_GI_IBD_Clinical_Comfort = "Reported comfort restricted to general gastroenterologists and physicians with IBD-specific training. Header N is the restricted subgroup count; each bar uses valid responses for that scenario. Country support and country-clustered CR2 comparisons for the restricted analysis are provided in the supplementary inference tables.",
     Supplementary_Figure_8_Policy_Availability = "Reported availability of 12 policies and programmes. Yes, No and Not sure percentages use all respondents who answered each item (Yes + No + Not sure); only blank responses are excluded from these bars. The preparedness score assigns Yes 2 and No 0, with Not sure unscored. Supplementary Table S12 reports all three response counts, answered and known-response denominators, separate blank counts, and conditional Yes/No percentages among known responses.")
   figures <- x[!grepl("\\.csv$", x$file), ]
+  figures <- figures[figures$file != "Figure_1_Geographic_Representation" |
+    file.exists(file.path(paths$figures, paste0(figures$file, ".png"))), , drop = FALSE]
   figures$caption <- unname(captions[figures$file])
   figures$png_path <- file.path(paths$figures, paste0(figures$file, ".png"))
   figures$pdf_path <- file.path(paths$figures, paste0(figures$file, ".pdf"))
@@ -93,6 +95,8 @@ write_review_index <- function(root = getwd()) {
   index <- if (file.exists(index_file))
     read_report_csv(index_file) else data.frame()
   figures <- crosswalk[!grepl("\\.csv$", crosswalk$file), ]
+  figures <- figures[figures$file != "Figure_1_Geographic_Representation" |
+    file.exists(file.path(paths$figures, paste0(figures$file, ".png"))), , drop = FALSE]
   cards <- vapply(seq_len(nrow(figures)), function(i) {
     z <- figures[i, ]
     paste0("<article class=\"figure-card searchable\"><h3>", html_escape_report(z$final_display),
@@ -122,7 +126,7 @@ write_review_index <- function(root = getwd()) {
     "<p><a href=\"IBD_Analysis_Report.html\">Open the complete analysis report</a></p></header><main>",
     "<div class=\"lead\"><strong>Primary analysis:</strong> item-weighted continuous score from 81 specified items. ",
     "Supplementary analyses examine equal-domain weighting, coverage of at least seven domains, and at least 41 completed items. ",
-    "The median split is supplementary. Main display set: Table 1 and Figures 1–5.</div>", "<label for=\"filter\"><strong>Find a table or figure</strong></label><input id=\"filter\" type=\"search\" placeholder=\"Search by question, topic or analysis\">",
+    "The median split is supplementary. Main display set: Table 1 and Figures 1–5; Figure 1 is omitted when optional map geometry is unavailable.</div>", "<label for=\"filter\"><strong>Find a table or figure</strong></label><input id=\"filter\" type=\"search\" placeholder=\"Search by question, topic or analysis\">",
     "<h2>Tables and numerical results</h2><table><thead><tr><th>Type</th><th>Result</th><th>Download</th></tr></thead><tbody>",
     paste(rows, collapse = "\n"), "</tbody></table><h2>Figures</h2><div class=\"figures\">", paste(cards,
       collapse = "\n"), "</div>", "<footer>Tables and graphics are generated from the final R analysis. CSV files provide numerical values; PNG, PDF and SVG figures are available for review and publication. ",
